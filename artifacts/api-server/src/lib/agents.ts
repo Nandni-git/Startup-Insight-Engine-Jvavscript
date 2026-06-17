@@ -1,11 +1,9 @@
-import OpenAI from "openai";
+import { GoogleGenAI } from "@google/genai";
 import { db, analysesTable } from "@workspace/db";
 import { eq } from "drizzle-orm";
 import { logger } from "./logger";
 
-const openai = new OpenAI({
-  apiKey: process.env.OPENAI_API_KEY,
-});
+const ai = new GoogleGenAI({ apiKey: process.env.GOOGLE_API_KEY! });
 
 export type AgentProgressEvent = {
   agent: string;
@@ -15,24 +13,16 @@ export type AgentProgressEvent = {
   error?: string;
 };
 
-const AGENTS = [
-  "Market Research",
-  "Competitor Analysis",
-  "Financial",
-  "Risk Analysis",
-  "Investor (Decision)",
-];
-
 async function callAgent(systemPrompt: string, userPrompt: string): Promise<string> {
-  const response = await openai.chat.completions.create({
-    model: "gpt-4o-mini",
-    max_tokens: 2000,
-    messages: [
-      { role: "system", content: systemPrompt },
-      { role: "user", content: userPrompt },
-    ],
+  const response = await ai.models.generateContent({
+    model: "gemini-2.5-flash",
+    contents: [{ role: "user", parts: [{ text: userPrompt }] }],
+    config: {
+      systemInstruction: systemPrompt,
+      maxOutputTokens: 8192,
+    },
   });
-  return response.choices[0]?.message?.content ?? "";
+  return response.text ?? "";
 }
 
 export async function runAnalysis(
@@ -159,11 +149,9 @@ Then continue with the funding recommendation and executive summary in markdown.
     const investmentScore = scoreMatch ? Math.min(100, Math.max(0, parseInt(scoreMatch[1], 10))) : 50;
     const verdict = verdictMatch ? verdictMatch[1] : "Maybe";
 
-    // Extract funding recommendation and summary (everything after the first two lines)
     const summaryStart = investorRaw.indexOf("\n", investorRaw.indexOf("VERDICT:"));
     const investorSummary = investorRaw.slice(summaryStart).trim();
 
-    // Extract funding recommendation (first paragraph after headers)
     const fundingMatch = investorSummary.match(/(?:funding recommendation|recommendation)[^\n]*\n+([\s\S]+?)(?:\n\n|\n#|$)/i);
     const fundingRecommendation = fundingMatch ? fundingMatch[1].trim() : investorSummary.slice(0, 300);
 
