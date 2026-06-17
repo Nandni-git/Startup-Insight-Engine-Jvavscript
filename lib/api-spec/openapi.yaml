@@ -3,20 +3,21 @@ info:
   # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: Startup Analyzer API
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: analyses
+    description: Startup analysis operations
 paths:
   /healthz:
     get:
       operationId: healthCheck
       tags: [health]
       summary: Health check
-      description: Returns server health status
       responses:
         "200":
           description: Healthy
@@ -24,6 +25,107 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /analyses:
+    get:
+      operationId: listAnalyses
+      tags: [analyses]
+      summary: List all startup analyses
+      responses:
+        "200":
+          description: List of analyses
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Analysis"
+
+    post:
+      operationId: createAnalysis
+      tags: [analyses]
+      summary: Start a new startup analysis
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AnalysisInput"
+      responses:
+        "201":
+          description: Analysis created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Analysis"
+
+  /analyses/{id}:
+    get:
+      operationId: getAnalysis
+      tags: [analyses]
+      summary: Get a specific analysis
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Analysis found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Analysis"
+        "404":
+          description: Not found
+
+    delete:
+      operationId: deleteAnalysis
+      tags: [analyses]
+      summary: Delete an analysis
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  /analyses/{id}/status:
+    get:
+      operationId: getAnalysisStatus
+      tags: [analyses]
+      summary: Get live status/progress of an analysis
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Analysis status
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AnalysisStatus"
+
+  /analyses/stats:
+    get:
+      operationId: getAnalysisStats
+      tags: [analyses]
+      summary: Aggregate stats across all analyses
+      responses:
+        "200":
+          description: Stats
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AnalysisStats"
+
 components:
   schemas:
     HealthStatus:
@@ -34,3 +136,104 @@ components:
       required:
         - status
 
+    AnalysisInput:
+      type: object
+      required:
+        - startupIdea
+      properties:
+        startupIdea:
+          type: string
+          minLength: 10
+        industry:
+          type: ["string", "null"]
+        targetMarket:
+          type: ["string", "null"]
+
+    Analysis:
+      type: object
+      required:
+        - id
+        - startupIdea
+        - status
+        - createdAt
+      properties:
+        id:
+          type: integer
+        startupIdea:
+          type: string
+        industry:
+          type: ["string", "null"]
+        targetMarket:
+          type: ["string", "null"]
+        status:
+          type: string
+          enum: [pending, running, completed, failed]
+        investmentScore:
+          type: ["integer", "null"]
+        verdict:
+          type: ["string", "null"]
+        fundingRecommendation:
+          type: ["string", "null"]
+        marketResearch:
+          type: ["string", "null"]
+        competitorAnalysis:
+          type: ["string", "null"]
+        financialProjections:
+          type: ["string", "null"]
+        riskAnalysis:
+          type: ["string", "null"]
+        investorSummary:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+        updatedAt:
+          type: ["string", "null"]
+
+    AnalysisStatus:
+      type: object
+      required:
+        - id
+        - status
+        - currentAgent
+        - progress
+      properties:
+        id:
+          type: integer
+        status:
+          type: string
+          enum: [pending, running, completed, failed]
+        currentAgent:
+          type: ["string", "null"]
+        progress:
+          type: integer
+          description: 0-100 progress percentage
+        error:
+          type: ["string", "null"]
+
+    AnalysisStats:
+      type: object
+      required:
+        - total
+        - completed
+        - running
+        - averageScore
+        - verdictCounts
+      properties:
+        total:
+          type: integer
+        completed:
+          type: integer
+        running:
+          type: integer
+        averageScore:
+          type: ["number", "null"]
+        verdictCounts:
+          type: object
+          properties:
+            go:
+              type: integer
+            noGo:
+              type: integer
+            maybe:
+              type: integer
+          required: [go, noGo, maybe]

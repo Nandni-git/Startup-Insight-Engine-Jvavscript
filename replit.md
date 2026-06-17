@@ -1,15 +1,17 @@
-# [Project name]
+# Nexus — Multi-Agent Startup Analyzer
 
-_Replace the heading above with the project's name, and this line with one sentence describing what this app does for users._
+A multi-agent AI platform where users submit a startup idea and 5 sequential AI agents produce a comprehensive business intelligence report with investment scoring.
 
 ## Run & Operate
 
-- `pnpm --filter @workspace/api-server run dev` — run the API server (port 5000)
+- `pnpm --filter @workspace/api-server run dev` — run the API server (port 8080)
+- `pnpm --filter @workspace/startup-analyzer run dev` — run the frontend (port 21127)
 - `pnpm run typecheck` — full typecheck across all packages
 - `pnpm run build` — typecheck + build all packages
 - `pnpm --filter @workspace/api-spec run codegen` — regenerate API hooks and Zod schemas from the OpenAPI spec
 - `pnpm --filter @workspace/db run push` — push DB schema changes (dev only)
 - Required env: `DATABASE_URL` — Postgres connection string
+- Required env: `OPENAI_API_KEY` — OpenAI API key for agent calls
 
 ## Stack
 
@@ -19,26 +21,43 @@ _Replace the heading above with the project's name, and this line with one sente
 - Validation: Zod (`zod/v4`), `drizzle-zod`
 - API codegen: Orval (from OpenAPI spec)
 - Build: esbuild (CJS bundle)
+- AI: OpenAI SDK (gpt-4o-mini)
+- Frontend: React + Vite + Tailwind CSS + shadcn/ui
 
 ## Where things live
 
-_Populate as you build — short repo map plus pointers to the source-of-truth file for DB schema, API contracts, theme files, etc._
+- `lib/api-spec/openapi.yaml` — OpenAPI spec (source of truth for all API contracts)
+- `lib/db/src/schema/analyses.ts` — Drizzle schema for analyses table
+- `artifacts/api-server/src/lib/agents.ts` — 5-agent orchestration logic
+- `artifacts/api-server/src/routes/analyses.ts` — analysis CRUD + SSE run endpoint
+- `artifacts/startup-analyzer/src/` — React frontend
 
 ## Architecture decisions
 
-_Populate as you build — non-obvious choices a reader couldn't infer from the code (3-5 bullets)._
+- Agents run sequentially (each feeds context to the next) via direct OpenAI SDK calls — no external agent framework needed
+- SSE streaming (`POST /api/analyses/:id/run`) sends real-time agent progress to the frontend
+- Analysis state is persisted to PostgreSQL at each agent step so status is resumable
+- Frontend polls `/api/analyses/:id/status` every 2s as SSE fallback
+- Score/verdict parsed from structured output at top of Investor agent response
 
 ## Product
 
-_Describe the high-level user-facing capabilities of this app once they exist._
+- 5 AI agents: Market Research, Competitor Analysis, Financial, Risk Analysis, Investor (Decision)
+- Each agent builds on previous agents' context
+- Investment score 0-100, Go/No-Go/Maybe verdict, funding recommendation
+- History dashboard with stats across all analyses
+- Live streaming progress with per-agent status indicators
 
 ## User preferences
 
-_Populate as you build — explicit user instructions worth remembering across sessions._
+- No external agent frameworks (CrewAI/AutoGen) — implemented directly with OpenAI SDK
+- Uses OPENAI_API_KEY secret for LLM calls
 
 ## Gotchas
 
-_Populate as you build — sharp edges, "always run X before Y" rules._
+- After any schema change in `lib/db/src/schema/`, run `pnpm run typecheck:libs` before checking api-server types
+- The SSE endpoint `/api/analyses/:id/run` keeps the connection open until all agents complete
+- `pnpm --filter @workspace/db run push` must be run after schema changes
 
 ## Pointers
 
