@@ -13,16 +13,36 @@ export type AgentProgressEvent = {
   error?: string;
 };
 
-async function callAgent(systemPrompt: string, userPrompt: string): Promise<string> {
-  const response = await ai.models.generateContent({
-    model: "gemini-2.5-flash",
-    contents: [{ role: "user", parts: [{ text: userPrompt }] }],
-    config: {
-      systemInstruction: systemPrompt,
-      maxOutputTokens: 8192,
-    },
-  });
-  return response.text ?? "";
+async function callAgent(systemPrompt: string, userPrompt: string, retries = 4): Promise<string> {
+  for (let attempt = 0; attempt <= retries; attempt++) {
+    try {
+      const response = await ai.models.generateContent({
+        model: "gemini-2.5-flash",
+        contents: [{ role: "user", parts: [{ text: userPrompt }] }],
+        config: {
+          systemInstruction: systemPrompt,
+          maxOutputTokens: 8192,
+        },
+      });
+      return response.text ?? "";
+    } catch (err: unknown) {
+      const isRetryable =
+        err instanceof Error &&
+        (err.message.includes("503") ||
+          err.message.includes("429") ||
+          err.message.includes("UNAVAILABLE") ||
+          err.message.includes("high demand"));
+
+      if (isRetryable && attempt < retries) {
+        const delay = Math.min(2000 * 2 ** attempt, 30000);
+        logger.warn({ attempt, delay }, "Gemini rate limited — retrying");
+        await new Promise((r) => setTimeout(r, delay));
+        continue;
+      }
+      throw err;
+    }
+  }
+  throw new Error("callAgent: exhausted retries");
 }
 
 async function extractChartData(
