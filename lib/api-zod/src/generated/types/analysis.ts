@@ -31,6 +31,11 @@ export interface Analysis {
   riskAnalysis?: string | null;
   /** @nullable */
   investorSummary?: string | null;
+  /**
+     * JSON string with structured chart data for visualization
+     * @nullable
+     */
+  chartData?: string | null;
   createdAt: string;
   /** @nullable */
   updatedAt?: string | null;

@@ -184,6 +184,9 @@ components:
           type: ["string", "null"]
         investorSummary:
           type: ["string", "null"]
+        chartData:
+          type: ["string", "null"]
+          description: JSON string with structured chart data for visualization
         createdAt:
           type: string
         updatedAt:

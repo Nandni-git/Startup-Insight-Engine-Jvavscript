@@ -33,6 +33,7 @@ router.get("/analyses", async (_req, res): Promise<void> => {
       financialProjections: a.financialProjections,
       riskAnalysis: a.riskAnalysis,
       investorSummary: a.investorSummary,
+      chartData: a.chartData,
       createdAt: a.createdAt.toISOString(),
       updatedAt: a.updatedAt ? a.updatedAt.toISOString() : null,
     }))
@@ -72,6 +73,7 @@ router.post("/analyses", async (req, res): Promise<void> => {
     financialProjections: analysis.financialProjections,
     riskAnalysis: analysis.riskAnalysis,
     investorSummary: analysis.investorSummary,
+    chartData: analysis.chartData,
     createdAt: analysis.createdAt.toISOString(),
     updatedAt: analysis.updatedAt ? analysis.updatedAt.toISOString() : null,
   });
@@ -131,6 +133,7 @@ router.get("/analyses/:id", async (req, res): Promise<void> => {
     financialProjections: analysis.financialProjections,
     riskAnalysis: analysis.riskAnalysis,
     investorSummary: analysis.investorSummary,
+    chartData: analysis.chartData,
     createdAt: analysis.createdAt.toISOString(),
     updatedAt: analysis.updatedAt ? analysis.updatedAt.toISOString() : null,
   });

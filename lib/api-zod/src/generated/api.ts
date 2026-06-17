@@ -33,6 +33,7 @@ export const ListAnalysesResponseItem = zod.object({
   "financialProjections": zod.string().nullish(),
   "riskAnalysis": zod.string().nullish(),
   "investorSummary": zod.string().nullish(),
+  "chartData": zod.string().nullish().describe('JSON string with structured chart data for visualization'),
   "createdAt": zod.string(),
   "updatedAt": zod.string().nullish()
 })
@@ -74,6 +75,7 @@ export const GetAnalysisResponse = zod.object({
   "financialProjections": zod.string().nullish(),
   "riskAnalysis": zod.string().nullish(),
   "investorSummary": zod.string().nullish(),
+  "chartData": zod.string().nullish().describe('JSON string with structured chart data for visualization'),
   "createdAt": zod.string(),
   "updatedAt": zod.string().nullish()
 })

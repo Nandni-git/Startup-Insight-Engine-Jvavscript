@@ -18,6 +18,7 @@ export const analysesTable = pgTable("analyses", {
   financialProjections: text("financial_projections"),
   riskAnalysis: text("risk_analysis"),
   investorSummary: text("investor_summary"),
+  chartData: text("chart_data"),
   errorMessage: text("error_message"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow().$onUpdate(() => new Date()),
